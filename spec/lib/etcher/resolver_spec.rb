@@ -31,15 +31,11 @@ RSpec.describe Etcher::Resolver do
     end
 
     context "with load failure" do
-      let :registry do
-        Etcher::Registry.new(
-          loaders: [proc { Failure step: :load, constant: "Test", payload: "Danger!" }]
-        )
-      end
+      let(:registry) { Etcher::Registry.new.add_loader :bogus }
 
       it "logs and aborts" do
         resolver.call
-        expect(logger).to have_received(:abort).with("Load failure (Test). Danger!")
+        expect(logger).to have_received(:abort).with(/Unknown default loader/)
       end
     end
 

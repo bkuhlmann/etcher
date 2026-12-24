@@ -38,28 +38,21 @@ RSpec.describe Etcher::Registry do
   end
 
   describe "#add_loader" do
-    it "adds loader (symbol)" do
-      registry.add_loader :json, "test.json"
-      expect(registry.loaders).to contain_exactly(kind_of(Etcher::Loaders::JSON))
-    end
-
-    it "adds loader (instance)" do
-      loader = Etcher::Loaders::JSON.new "test.json"
-      registry.add_loader loader
-
-      expect(registry.loaders).to eq([loader])
+    it "adds loader" do
+      registry.add_loader :json
+      expect(registry.loaders).to contain_exactly(kind_of(OmniLoader::Kinds::JSON))
     end
 
     it "answers itself" do
-      expect(registry.add_loader(Object)).to be_a(described_class)
+      expect(registry.add_loader(:json)).to be_a(described_class)
     end
   end
 
   describe "#remove_loader" do
-    before { registry.add_loader :json, "test.json" }
+    before { registry.add_loader :json, as: :test }
 
     it "removes loader" do
-      registry.remove_loader 0
+      registry.remove_loader :test
       expect(registry.loaders).to eq([])
     end
 

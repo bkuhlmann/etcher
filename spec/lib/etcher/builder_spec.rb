@@ -26,8 +26,8 @@ RSpec.describe Etcher::Builder do
 
     it "answers last loader key with multiple loaders" do
       registry = Etcher::Registry.new
-      registry.add_loader :json, SPEC_ROOT.join("support/fixtures/one.json")
-      registry.add_loader :yaml, SPEC_ROOT.join("support/fixtures/two.yaml")
+      registry.add_loader :json, with: SPEC_ROOT.join("support/fixtures/one.json")
+      registry.add_loader :yaml, with: SPEC_ROOT.join("support/fixtures/two.yaml")
       builder = described_class.new registry
 
       expect(builder.call).to be_success(name: "two")
@@ -35,8 +35,8 @@ RSpec.describe Etcher::Builder do
 
     it "answers last nested loader key with multiple loaders" do
       registry = Etcher::Registry.new
-      registry.add_loader :json, SPEC_ROOT.join("support/fixtures/three.json")
-      registry.add_loader :yaml, SPEC_ROOT.join("support/fixtures/four.yaml")
+      registry.add_loader :json, with: SPEC_ROOT.join("support/fixtures/three.json")
+      registry.add_loader :yaml, with: SPEC_ROOT.join("support/fixtures/four.yaml")
       builder = described_class.new registry
 
       expect(builder.call).to be_success(test_name: "four")
@@ -44,8 +44,8 @@ RSpec.describe Etcher::Builder do
 
     it "answers mixed keys with multiple loaders" do
       registry = Etcher::Registry.new
-      registry.add_loader :json, SPEC_ROOT.join("support/fixtures/one.json")
-      registry.add_loader :yaml, SPEC_ROOT.join("support/fixtures/four.yaml")
+      registry.add_loader :json, with: SPEC_ROOT.join("support/fixtures/one.json")
+      registry.add_loader :yaml, with: SPEC_ROOT.join("support/fixtures/four.yaml")
       builder = described_class.new registry
 
       expect(builder.call).to be_success(name: "one", test_name: "four")
@@ -53,23 +53,25 @@ RSpec.describe Etcher::Builder do
 
     it "answers last loader key with multiple loaders and overrides" do
       registry = Etcher::Registry.new
-      registry.add_loader :json, SPEC_ROOT.join("support/fixtures/three.json")
-      registry.add_loader :yaml, SPEC_ROOT.join("support/fixtures/four.yaml")
+      registry.add_loader :json, with: SPEC_ROOT.join("support/fixtures/three.json")
+      registry.add_loader :yaml, with: SPEC_ROOT.join("support/fixtures/four.yaml")
       builder = described_class.new registry
       result = builder.call test_name: "one", other: "two"
 
       expect(result).to be_success({test_name: "one", other: "two"})
     end
 
-    it "fails to load" do
+    it "answers failure with unknown default loader" do
       registry = Etcher::Registry.new
-      registry.add_loader proc { Failure "Danger!" }
+      registry.add_loader :bogus
       builder = described_class.new registry
 
-      expect(builder.call).to be_failure("Danger!")
+      expect(builder.call).to be_failure(
+        "Unknown default loader: :bogus. Use: :environment, :hash, :json, or :yaml."
+      )
     end
 
-    it "fails to transform" do
+    it "answers failure with failed transformer" do
       registry = Etcher::Registry.new
       registry.add_transformer(proc { Failure "Danger!" })
       builder = described_class.new registry
@@ -135,7 +137,7 @@ RSpec.describe Etcher::Builder do
 
     it "answers record for custom loaders, transforms, contract, and model" do
       registry = Etcher::Registry.new(contract:, model:)
-      registry.add_loader :json, SPEC_ROOT.join("support/fixtures/one.json")
+      registry.add_loader :json, with: SPEC_ROOT.join("support/fixtures/one.json")
       registry.add_transformer(-> pairs { Success pairs.merge!(name: pairs[:name].upcase) })
       registry.add_transformer(-> pairs { Success pairs.merge!(name: "#{pairs[:name]}!") })
       builder = described_class.new registry
@@ -145,7 +147,7 @@ RSpec.describe Etcher::Builder do
 
     it "answers record for custom loaders, transforms, overrides, contract, and model" do
       registry = Etcher::Registry.new(contract:, model:)
-      registry.add_loader :json, SPEC_ROOT.join("support/fixtures/one.json")
+      registry.add_loader :json, with: SPEC_ROOT.join("support/fixtures/one.json")
       registry.add_transformer(-> pairs { Success pairs.merge!(name: pairs[:name].upcase) })
       registry.add_transformer(-> pairs { Success pairs.merge!(name: "#{pairs[:name]}!") })
       builder = described_class.new registry

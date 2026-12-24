@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "dry/monads"
+require "omni_loader"
 
 module Etcher
   # The main component registry.
@@ -15,24 +16,34 @@ module Etcher
       end
     end
 
-    attr_reader :contract, :model, :loaders, :transformers
+    attr_reader :contract, :model, :transformers
 
-    def initialize contract: Contract, model: Hash, loaders: [], transformers: []
+    def initialize contract: Contract, model: Hash, loader: OmniLoader.new, transformers: []
       @contract = contract
       @model = model
-      @loaders = loaders
+      @loader = loader
       @transformers = transformers
     end
 
-    def add_loader(kind, ...) = add(kind, :Loaders, ...)
+    def add_loader(kind, **)
+      loader.register(kind, **)
+      self
+    end
 
-    def remove_loader(index) = remove index, loaders
+    def remove_loader name
+      loader.remove name
+      self
+    end
+
+    def loaders = loader.to_a
 
     def add_transformer(kind, ...) = add(kind, :Transformers, ...)
 
     def remove_transformer(index) = remove index, transformers
 
     private
+
+    attr_reader :loader
 
     def add(item, namespace, ...)
       collection = __send__ namespace.downcase
