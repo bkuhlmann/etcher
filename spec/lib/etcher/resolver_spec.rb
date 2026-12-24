@@ -32,9 +32,9 @@ RSpec.describe Etcher::Resolver do
 
     context "with load failure" do
       let :registry do
-        Etcher::Registry[
+        Etcher::Registry.new(
           loaders: [proc { Failure step: :load, constant: "Test", payload: "Danger!" }]
-        ]
+        )
       end
 
       it "logs and aborts" do
@@ -45,9 +45,9 @@ RSpec.describe Etcher::Resolver do
 
     context "with transform failure" do
       let :registry do
-        Etcher::Registry[
+        Etcher::Registry.new(
           transformers: [proc { Failure step: :transform, constant: "Test", payload: "Danger!" }]
-        ]
+        )
       end
 
       it "logs and aborts" do
@@ -57,7 +57,7 @@ RSpec.describe Etcher::Resolver do
     end
 
     context "with contract nested results failure" do
-      let(:registry) { Etcher::Registry[contract:] }
+      let(:registry) { Etcher::Registry.new(contract:) }
 
       it "logs and aborts" do
         resolver.call bag: [{}]
@@ -73,7 +73,7 @@ RSpec.describe Etcher::Resolver do
     end
 
     context "with model failure" do
-      let(:registry) { Etcher::Registry[contract:, model: Data.define] }
+      let(:registry) { Etcher::Registry.new contract:, model: Data.define }
 
       it "logs and aborts" do
         resolver.call name: "test", label: "Test", bag: [{token: "one", items: [{text: "test"}]}]
@@ -85,7 +85,7 @@ RSpec.describe Etcher::Resolver do
     end
 
     context "with string failure" do
-      let(:registry) { Etcher::Registry[transformers: [proc { Failure "Danger!" }]] }
+      let(:registry) { Etcher::Registry.new(transformers: [proc { Failure "Danger!" }]) }
 
       it "logs and aborts" do
         resolver.call
@@ -94,7 +94,7 @@ RSpec.describe Etcher::Resolver do
     end
 
     context "with unknown failure" do
-      let(:registry) { Etcher::Registry[transformers: [proc { Failure :danger }]] }
+      let(:registry) { Etcher::Registry.new(transformers: [proc { Failure :danger }]) }
 
       it "logs and aborts" do
         resolver.call

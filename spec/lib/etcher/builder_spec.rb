@@ -12,7 +12,7 @@ RSpec.describe Etcher::Builder do
   end
 
   describe "#call" do
-    let(:registry) { Etcher::Registry[contract:, model:] }
+    let(:registry) { Etcher::Registry.new contract:, model: }
     let(:contract) { Dry::Schema.Params { required(:name).filled :string } }
     let(:model) { Data.define :name }
 
@@ -99,14 +99,14 @@ RSpec.describe Etcher::Builder do
 
     it "answers Data record" do
       model = Data.define :name
-      registry = Etcher::Registry[model:]
+      registry = Etcher::Registry.new(model:)
       builder = described_class.new registry
 
       expect(builder.call(name: "test")).to be_success(model[name: "test"])
     end
 
     it "answers Data argument failure" do
-      registry = Etcher::Registry[model: Data.define(:other)]
+      registry = Etcher::Registry.new model: Data.define(:other)
       builder = described_class.new registry
 
       expect(builder.call(name: "test")).to eq(
@@ -116,14 +116,14 @@ RSpec.describe Etcher::Builder do
 
     it "answers Struct model" do
       model = Struct.new :name
-      registry = Etcher::Registry[model:]
+      registry = Etcher::Registry.new(model:)
       builder = described_class.new registry
 
       expect(builder.call(name: "test")).to be_success(model[name: "test"])
     end
 
     it "answers Struct argument failure" do
-      registry = Etcher::Registry[model: Struct.new(:other)]
+      registry = Etcher::Registry.new model: Struct.new(:other)
       builder = described_class.new registry
 
       expect(builder.call(name: "test")).to be_failure(
@@ -134,7 +134,7 @@ RSpec.describe Etcher::Builder do
     end
 
     it "answers record for custom loaders, transforms, contract, and model" do
-      registry = Etcher::Registry[contract:, model:]
+      registry = Etcher::Registry.new(contract:, model:)
       registry.add_loader :json, SPEC_ROOT.join("support/fixtures/one.json")
       registry.add_transformer(-> pairs { Success pairs.merge!(name: pairs[:name].upcase) })
       registry.add_transformer(-> pairs { Success pairs.merge!(name: "#{pairs[:name]}!") })
@@ -144,7 +144,7 @@ RSpec.describe Etcher::Builder do
     end
 
     it "answers record for custom loaders, transforms, overrides, contract, and model" do
-      registry = Etcher::Registry[contract:, model:]
+      registry = Etcher::Registry.new(contract:, model:)
       registry.add_loader :json, SPEC_ROOT.join("support/fixtures/one.json")
       registry.add_transformer(-> pairs { Success pairs.merge!(name: pairs[:name].upcase) })
       registry.add_transformer(-> pairs { Success pairs.merge!(name: "#{pairs[:name]}!") })
