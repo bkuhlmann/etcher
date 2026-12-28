@@ -8,10 +8,8 @@
 :dry_schema_link: link:https://dry-rb.org/gems/dry-schema[Dry Schema]
 :dry_types_link: link:https://dry-rb.org/gems/dry-types[Dry Types]
 :dry_validation_link: link:https://dry-rb.org/gems/dry-validation[Dry Validation]
-:environment_link: link:https://rubyapi.org/3.2/o/env[Environment]
 :gitt_link: link:https://alchemists.io/projects/gitt[Gitt]
 :hash_link: link:https://rubyapi.org/o/hash[Hash]
-:json_link: link:https://rubyapi.org/o/json[JSON]
 :pipeable_link: link:https://alchemists.io/projects/pipeable[Pipeable]
 :runcom_link: link:https://alchemists.io/projects/runcom[Runcom]
 :sod_link: link:https://alchemists.io/projects/sod[Sod]
@@ -19,7 +17,7 @@
 :struct_link: link:https://alchemists.io/articles/ruby_structs[Struct]
 :versionaire_link: link:https://alchemists.io/projects/versionaire[Versionaire]
 :xdg_link: link:https://alchemists.io/projects/xdg[XDG]
-:yaml_link: link:https://rubyapi.org/o/yaml[YAML]
+:omni_loader_link: link:https://alchemists.io/projects/omni_loader[Omni Loader]
 
 = Etcher
 
@@ -29,7 +27,7 @@ ____
 [Use] strong acid or mordant to cut into the unprotected parts of a metal surface to create a design in intaglio (incised) in the metal.
 ____
 
-By using Etcher, you have a reliable way to load default configurations (i.e. {hash_link}, {environment_link}, {json_link}, {yaml_link}) which can be validated and etched into _frozen_ records (i.e. {hash_link}, {data_link}, {struct_link}) for consumption within your application which doesn't violate the {demeter_link}. This comes complete with loaders, transformations, and validations all via a simple Object API that pairs well with the {xdg_link}, {runcom_link}, and {sod_link} gems.
+By using Etcher, you have a reliable way to load default configurations which can be validated and etched into _frozen_ records (i.e. {hash_link}, {data_link}, {struct_link}) for consumption within your application which doesn't violate the {demeter_link}. This comes complete with loaders, transformations, and validations all via a simple Object API that pairs well with the {xdg_link}, {runcom_link}, and {sod_link} gems.
 
 toc::[]
 
@@ -37,7 +35,7 @@ toc::[]
 
 * Supports contracts which respond to `#call` to validate a {hash_link} before building the final record. Pairs well with the {dry_schema_link} and {dry_validation_link} gems.
 * Supports models which respond to `.[]` for consuming a splatted {hash_link} to instantiate new records. Pairs well with primitives such as: {hash_link}, {data_link}, and {struct_link}.
-* Supports loading of default configurations from a {hash_link}, the {environment_link}, a {json_link} configuration, a {yaml_link} configuration, or anything that can answer a hash.
+* Supports loading of default configurations, via {omni_loader_link}, as a hash.
 * Supports multiple transformations which can process loaded configuration hashes and answer a transformed hash.
 * Supports {hash_link} overrides as a final customization which is handy for Command Line Interfaces (CLIs), as aided by {sod_link}, or anything that might require user input at runtime.
 
@@ -280,191 +278,24 @@ Notice we get an failure if all attributes are not provided but if we supply the
 
 === Loaders
 
-Loaders are a great way to load a _default_ configuration for your application which can be in multiple formats. Loaders can either be defined when creating a new registry instance or added after the fact. Here are a couple examples:
+Loaders are a great way to load a _default_ configuration for your application which can be in multiple formats as powered by {omni_loader_link}.
 
 [source,ruby]
 ----
-# Initializer
-registry = Etcher::Registry[loaders: [MyLoader.new]]
-
-# Method
-registry = Etcher::Registry.new.add_loader MyLoader.new
-----
-
-You can also remove a previously added loader by index:
-
-[source,ruby]
-----
+# Initialize
 registry = Etcher::Registry.new
 
-# Application
-registry.add_loader MyLoader.new
+# Add (supports all Omni Loader keywords).
+registry.add_loader MyLoader, as: :demo
 
-# RSpec
-registry.remove_loader 0
+# Remove
+registry.remove_loader :demo
+
+# List
+registry.loaders
 ----
 
-The ability to remove a loader is especially handy in a testing environment where you might need to temporarily remove a loader or don't need a specific loader for testing purposes.
-
-There are a few guidelines to using loaders:
-
-* All loaders must respond to `#call` with no arguments.
-* All loaders must answer either a success with attributes (i.e. `Success attributes`) or a failure with details about the failure (i.e. `Failure step: :load, constant: MyLoader, payload: "My error message.`)
-* All keys are symbolized after the loader is called which helps streamline merging and overriding values from the same keys across multiple configurations.
-* All nested keys will be flattened after being loaded. This means a key structure of `{demo: {one: "test"}}` will be flattened to `demo_one: "test"` which adheres to the {demeter_link} when a new recored is _etched_ for you.
-* The order in which you define your loaders matters. This means the first loader defined will be processed first, then the second, and so forth. Loaders defined last take precedence over previously defined loaders when overriding the same keys.
-
-For convenience, all loaders -- only packaged with this gem -- can be registered by symbol instead of constant/instance. Example:
-
-[source,ruby]
-----
-registry = Etcher::Registry.new
-
-# Environment
-registry.add_loader :environment
-
-# JSON
-registry.add_loader :json, "path/to/configuration.json"
-
-# YAML
-registry.add_loader :yaml, "path/to/configuration.yml"
-----
-
-Any positional or keyword arguments will be passed to the loader's constructor. _This only works when using `Registry#add_loader`, though._
-
-The next sections will help you learn about the supported loaders and how to build your own custom loader.
-
-==== Environment
-
-Use `:environment` or `Etcher::Loaders::Environment` to load configuration information from your {environment_link}. By default, this object wraps `ENV`, uses an empty array for included keys, and answers a filtered hash where all keys are downcased. _If you don't specify keys to include, then an empty hash is answered back_. Here's a few examples:
-
-[source,ruby]
-----
-# Default behavior.
-loader = Etcher::Loaders::Environment.new
-loader.call
-# Success({})
-
-# With specific includes.
-loader = Etcher::Loaders::Environment.new %w[RACK_ENV DATABASE_URL]
-loader.call
-# Success({"rack_env" => "test", "database_url" => "postgres://localhost/demo_test"})
-
-# With a custom environment and specific include.
-loader = Etcher::Loaders::Environment.new "USER", source: {"USER" => "Jack"}
-loader.call
-# Success({"user"=>"Jack"})
-----
-
-This loader is great for pulling from environment variables as a fallback configuration for your application.
-
-==== Hash
-
-Use `:hash` or `Etcher::Loaders::Hash` to load in-memory attributes. By default, this loader will answer an empty hash if not supplied with any attributes. Here's a few examples:
-
-[source,ruby]
-----
-# Default behavior.
-loader = Etcher::Loaders::Hash.new
-loader.call
-# Success({})
-
-# With custom attributes
-loader = Etcher::Loaders::Hash.new one: 1, two: 2
-loader.call
-# Success({:one=>1, :two=>2})
-----
-
-This loader is great for adding custom attributes, overriding/adjusting attributes from a previous loader, or customizing attributes for testing purposes within a test suite.
-
-==== JSON
-
-Use `Etcher::Loaders::JSON` to load configuration information from a {json_link} file. Here's how to use this loader (using a file that doesn't exist):
-
-[source,ruby]
-----
-# Default behavior (a custom path is required).
-loader = Etcher::Loaders::JSON.new "your/path/to/configuration.json"
-loader.call  # Success({})
-----
-
-You can also customize the fallback and logger used. Here are the defaults:
-
-[source,ruby]
-----
-loader = Etcher::Loaders::JSON.new "your/path/to/configuration.json",
-                                   fallback: {},
-                                   logger: Logger.new(STDOUT)
-loader.call  # Success({})
-----
-
-If the file exists with _valid_ content, you'll get a `Hash` wrapped as a `Success`. In situations in which the file doesn't exist, you'll get a `Success` with an empty hash and debug information logged instead. Any failures will be provided with step, constant, and payload details. Example:
-
-[source,ruby]
-----
-Failure step: :load, constant: Etcher::Loaders::JSON, payload: "Danger!"
-----
-
-==== YAML
-
-Use `Etcher::Loaders::YAML` to load configuration information from a {yaml_link} file. Here's how to use this loader (using a file that doesn't exist):
-
-[source,ruby]
-----
-# Default behavior (a custom path is required).
-loader = Etcher::Loaders::YAML.new "your/path/to/configuration.yml"
-loader.call  # Success({})
-----
-
-You can also customize the fallback and logger used. Here are the defaults:
-
-[source,ruby]
-----
-loader = Etcher::Loaders::YAML.new "your/path/to/configuration.yml",
-                                   fallback: {},
-                                   logger: Logger.new(STDOUT)
-loader.call  # Success({})
-----
-
-If the file exists with _valid_ content, you'll get a `Hash` wrapped as a `Success`. In situations in which the file doesn't exist, you'll get a `Success` with an empty hash and debug information logged instead. Any failures will be provided with step, constant, and payload details. Example:
-
-[source,ruby]
-----
-Failure step: :load, constant: Etcher::Loaders::YAML, payload: "Danger!"
-----
-
-==== Custom
-
-You can always create your own loader if you don't need or want any of the default loaders provided for you. The only requirement is your loader _must_ respond to `#call` and answer a monad with a `Hash` for content which means you can use a class, method, lambda, or proc. Here's an example of creating a custom loader, registering, and using it:
-
-[source,ruby]
-----
-require "dry/monads"
-
-class Demo
-  include Dry::Monads[:result]
-
-  def initialize processor: Processor.new
-    @processor = processor
-  end
-
-  def call
-    Success processor.call
-  rescue ProcessorError => error
-    Failure step: :load, constant: self.class, payload: error.message
-  end
-
-  private
-
-  attr_reader :processor
-end
-
-registry = Etcher::Registry[loaders: [Demo.new]]
-
-Etcher.new(registry).call
-----
-
-While the above assumes you have some kind of `Processor` for loading attributes, you can see there is little effort required to implement and customize as desired.
+For more on loaders, inluding customization, see {omni_loader_link} for details.
 
 === Transformers
 
