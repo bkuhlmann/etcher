@@ -11,9 +11,5 @@ detectors:
   NestedIterators:
     exclude:
       - Etcher::Builder#load
-      - Etcher::Builder#transform
-  TooManyStatements:
-    exclude:
-      - Etcher::Loaders::YAML#call
   UnusedParameters:
     enabled: false

@@ -7,14 +7,14 @@ RSpec.describe Etcher::Registry do
 
   describe ".find" do
     it "answers constant when found" do
-      expect(described_class.find(:Loaders, :json)).to eq(Etcher::Loaders::JSON)
+      expect(described_class.find(:Transformers, :root)).to eq(Etcher::Transformers::Root)
     end
 
     it "aborts when failure" do
       logger = instance_spy Cogger::Hub
-      described_class.find(:Loaders, :bogus, logger:)
+      described_class.find(:Transformers, :bogus, logger:)
 
-      expect(logger).to have_received(:abort).with("Unable to select :bogus within loaders.")
+      expect(logger).to have_received(:abort).with("Unable to select :bogus within transformers.")
     end
 
     it "aborts when unable to find constant" do
