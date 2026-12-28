@@ -23,10 +23,7 @@ module Etcher
 
         Success attributes.merge!(key => format(value, **attributes, **pass_throughs))
       rescue KeyError => error
-        Failure step: :transform,
-                constant: self.class,
-                payload: "Unable to transform #{key.inspect}, missing specifier: " \
-                         "\"#{error.message[/<.+>/]}\"."
+        Failure %(Unable to format #{key.inspect}, missing specifier: "#{error.message[/<.+>/]}".)
       end
 
       private

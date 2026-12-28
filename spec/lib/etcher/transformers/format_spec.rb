@@ -32,9 +32,7 @@ RSpec.describe Etcher::Transformers::Format do
       attributes.delete :project
 
       expect(transformer.call(attributes)).to be_failure(
-        step: :transform,
-        constant: described_class,
-        payload: %(Unable to transform :uri, missing specifier: "<project>".)
+        %(Unable to format :uri, missing specifier: "<project>".)
       )
     end
 
