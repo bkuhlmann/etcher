@@ -18,7 +18,7 @@ group :development do
 end
 
 group :test do
-  gem "dry-schema", "~> 1.15"
+  gem "dry-schema", "~> 1.17"
   gem "rspec", "~> 3.13"
 end
 
