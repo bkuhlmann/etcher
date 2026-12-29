@@ -30,7 +30,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "dry-types", "~> 1.9"
   spec.add_dependency "omni_loader", "~> 0.0"
   spec.add_dependency "refinements", "~> 15.0"
-  spec.add_dependency "versionaire", "~> 15.3"
+  spec.add_dependency "versionaire", "~> 16.0"
   spec.add_dependency "zeitwerk", "~> 2.8"
 
   spec.extra_rdoc_files = Dir["README*", "LICENSE*"]
